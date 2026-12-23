@@ -48,9 +48,9 @@ class Model(BaseModel):
 
 class Brand(Model):
     negocio: str = Field(default="Barbería Norte", min_length=2, max_length=40)
-    fondo: str = Field(default="#163F36", pattern="^#[a-fA-F0-9]{6}$")
-    texto: str = Field(default="#FFFFFF", pattern="^#[a-fA-F0-9]{6}$")
-    acento: str = Field(default="#CEF477", pattern="^#[a-fA-F0-9]{6}$")
+    fondo: str = Field(default="#19191C", pattern="^#[a-fA-F0-9]{6}$")
+    texto: str = Field(default="#FFF8EA", pattern="^#[a-fA-F0-9]{6}$")
+    acento: str = Field(default="#E7C58B", pattern="^#[a-fA-F0-9]{6}$")
     meta: int = Field(default=10, ge=1, le=30)
     tipo: Literal["corte_gratis", "descuento_porcentaje", "libre"] = "corte_gratis"
     porcentaje: int = Field(default=50, ge=1, le=100)

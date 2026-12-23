@@ -129,6 +129,7 @@ def shop(s: str):
         b = brand(d, s)
         return dict(
             **b.model_dump(),
+            **dict(one(d, "SELECT logo IS NOT NULL AS hasLogo, strip IS NOT NULL AS hasStrip FROM shops WHERE slug=?", s)),
             reward=b.reward,
             url=f"{BASE}/alta/{s}",
             apple=APPLE,
