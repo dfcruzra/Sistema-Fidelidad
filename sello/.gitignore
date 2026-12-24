@@ -1,8 +1,0 @@
-.env
-.venv/
-secrets/
-data/
-__pycache__/
-*.pem
-*.db*
-.git/
