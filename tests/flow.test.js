@@ -169,5 +169,38 @@ test("origen, cierre de sesión y límite por cuenta", async () => {
   for (let i = 0; i < 10; i++)
     await wrong("login", { email: "nobody@example.com", password: pass }, 401);
   await wrong("login", { email: "nobody@example.com", password: pass }, 429);
+});
+
+test("tres agendas, colisiones, descanso y bloqueo por profesional", async () => {
+  const x = actor("x"),
+    y = actor("y"),
+    z = actor("z");
+  for (const [user, name] of [
+    [x, "Ana"],
+    [y, "Luis"],
+    [z, "Julio"],
+  ])
+    await user("register", register(name));
+  const { config, revision } = await admin("state");
+  const second = config.barbers[1];
+  second.name = "Prueba Dos";
+  second.hours = [...config.hours];
+  second.hours[2] = "10:00-12:00";
+  second.blocked = ["2027-01-07"];
+  await admin("save", { config, revision });
+  const query = { service: "clasico", barber: "b2", date: "2027-01-05" };
+  const slots = (await actor("anon")("slots", query)).slots;
+  assert.equal(slots.length, 6);
+  assert.equal(
+    (await x("slots", { ...query, date: "2027-01-07" })).slots.length,
+    0,
+  );
+  const input = { service: "clasico", starts: slots[0], barber: "b2" };
+  await x("book", input);
+  await y("book", input, 409);
+  await x("book", { ...input, barber: "b1" }, 409);
+  await y("book", { ...input, barber: "b1" });
+  await z("book", { ...input, barber: "b3" });
+  assert.equal((await x("state")).appointments[0].barber_name, second.name);
   await db.close();
 });

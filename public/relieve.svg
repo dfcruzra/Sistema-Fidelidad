@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="none" viewBox="0 0 900 510">
+<defs>
+ <linearGradient id="silk" x2=".75" y2=".8"><stop stop-color="#888"/><stop offset=".44" stop-color="#525252"/><stop offset="1" stop-color="#363636"/></linearGradient>
+ <g id="spray">
+  <path d="M0 0C38-18 79-30 132-18C194-3 201-49 162-58C112-71 61-42 0 0Z"/>
+  <path d="M5 -9C57-50 108-70 124-93C149-131 99-147 77-109C62-83 62-56 5-9Z"/>
+  <path d="M6 -18C53-61 68-103 58-123C49-143 24-137 28-112C32-87 34-58 6-18Z"/>
+  <path d="M0 -30C16-60 24-99 5-106C-20-115-2-80 0-30Z"/>
+  <path d="M23 1C91-24 134-2 157 14C185 33 165 65 137 44C100 16 77 3 23 1Z"/>
+  <path d="M48 11C114 26 132 66 115 73C91 84 100 40 48 11Z"/>
+  <path d="M2 -4C68-74 79-175 146-162C195-153 162-85 139-113C128-128 153-142 152-125C170-143 142-165 119-148C79-120 73-61 2-4Z"/>
+  <path d="M45-23Q114-78 178-75" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-dasharray=".1 14"/>
+ </g>
+ <g id="side">
+  <use xlink:href="#spray" transform="translate(2 239) rotate(-4) scale(1.24)"/>
+  <use xlink:href="#spray" transform="translate(10 248) rotate(23) scale(.95 -.84)"/>
+  <use xlink:href="#spray" transform="translate(350 -8) rotate(164) scale(.91)"/>
+  <use xlink:href="#spray" transform="translate(441 522) rotate(-20) scale(-1.15 1.05)"/>
+  <path d="M8 175C56 60 96 32 194 16C93 18 51 42 8 175ZM419 9C341 72 365 144 311 142C256 140 283 70 310 88C330 103 301 121 300 102C282 129 331 151 348 104Q370 42 419 9Z"/>
+  <path d="M30 294Q110 422 260 451M17 138Q53 33 146 13M420 19Q357 190 280 146" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 13"/>
+ </g>
+ <g id="damask"><use xlink:href="#side"/><use xlink:href="#side" transform="translate(900) scale(-1 1)"/></g>
+</defs>
+<use xlink:href="#damask" y="4" color="black" fill="black"/>
+<use xlink:href="#damask" y="-1.6" color="#bbb" fill="#bbb"/>
+<use xlink:href="#damask" color="#555" fill="url(#silk)"/>
+</svg>

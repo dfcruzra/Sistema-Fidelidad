@@ -38,7 +38,30 @@ export const style = (c, el = document.documentElement) => {
     );
 };
 export function card(c, u = {}, impact = false) {
-  return `<article class="member ${c.texture} ${impact ? "impact" : ""}"><div class="row">${logo(c, c.variant === "mark")}<strong>${esc(c.name)}</strong><small>${u.balance || 0} / ${c.goal}</small></div><div class="coins" style="--cols:${Math.min(c.goal, c.goal > 15 ? 8 : 5)}">${Array.from({ length: c.goal }, (_, i) => `<i class="${i < (u.balance || 0) ? "done" : ""}">${i < (u.balance || 0) ? icon("stamp") : i + 1}</i>`).join("")}</div><div class="row"><span>${esc(u.name || "Club de fidelidad")}</span><b>${esc(c.reward)}</b></div></article>`;
+  const balance = u.balance || 0,
+    n = c.goal,
+    cols =
+      n <= 10
+        ? Math.min(5, n)
+        : n <= 12
+          ? 6
+          : n <= 18
+            ? 6
+            : n <= 21
+              ? 7
+              : n <= 24
+                ? 8
+                : 8;
+  const size = Math.min(10.9, 25 / Math.ceil(n / cols), 68 / cols);
+  return `<div class="member ${c.texture} ${impact ? "impact" : ""}" style="--cols:${cols};--size:${size}cqw">
+ <button type="button" class="flip" aria-pressed="${impact}" aria-label="${esc(c.name)} · ${balance} de ${n} sellos · ${esc(c.reward)}. Voltear tarjeta">
+ <span class="turn">
+ <span class="face obverse">${logo(c, c.variant === "mark")}<strong style="font-size:${Math.min(7.5, 123 / c.name.length)}cqw">${esc(c.name)}</strong><span>◆　 Club de fidelidad 　◆</span></span>
+ <span class="face reverse"><b>Tarjeta de fidelidad</b>
+ <span class="coins">${Array.from({ length: n }, (_, i) => `<i class="${i < balance ? "done" : ""}">${i < balance ? icon("stamp") : i === n - 1 ? "★" : i + 1}</i>`).join("")}</span>
+ <span class="prize" style="font-size:${Math.min(3.25, 91 / c.reward.length)}cqw">${esc(c.reward)}</span></span>
+ </span></button>
+ <span class="flipNote"><span>⟳　${impact ? "Ver portada" : "Ver sellos"}</span> ${balance} / ${n} sellos</span></div>`;
 }
 // Centre x, y and size in percent of the bench, then resting angle.
 const kit = [

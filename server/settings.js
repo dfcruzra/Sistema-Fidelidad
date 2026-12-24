@@ -12,6 +12,14 @@ const picture = z.union([
 export const day = z.iso.date();
 const unique = (a) => new Set(a).size === a.length;
 const sections = z.array(z.enum(defaults.sections)).refine(unique);
+const week = z
+  .array(
+    z
+      .string()
+      .regex(/^$|^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$/)
+      .refine((h) => !h || h.slice(0, 5) < h.slice(6)),
+  )
+  .length(7);
 export const settings = z.strictObject({
   name: txt(50, 2),
   logo: picture,
@@ -38,14 +46,21 @@ export const settings = z.strictObject({
     .min(1)
     .max(20)
     .refine((a) => unique(a.map((x) => x.id))),
-  hours: z
+  hours: week,
+  barbers: z
     .array(
-      z
-        .string()
-        .regex(/^$|^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$/)
-        .refine((h) => !h || h.slice(0, 5) < h.slice(6)),
+      z.strictObject({
+        id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+        name: txt(50, 2),
+        photo: picture,
+        active: z.boolean(),
+        hours: week.nullable(),
+        blocked: z.array(day).max(365),
+      }),
     )
-    .length(7),
+    .min(1)
+    .max(10)
+    .refine((a) => unique(a.map((b) => b.id))),
   blocked: z.array(day).max(365),
   theme: z.enum(["carbon", "black", "steel"]),
   font: z.enum(["editorial", "classic", "modern"]),

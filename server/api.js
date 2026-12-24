@@ -1,3 +1,8 @@
+import { defaults as initial, shift } from "../src/defaults.js";
+const barber = z
+  .string()
+  .regex(/^[a-z0-9-]{1,40}$/)
+  .default("b1");
 import { z } from "zod";
 import { randomUUID, createHmac } from "node:crypto";
 import { equal, hash, code, secret, password } from "./db.js";
@@ -30,8 +35,9 @@ const shapes = {
   login: credentials,
   logout: {},
   profile: { name },
-  slots: { date: day, service: z.string().max(40) },
+  slots: { barber, date: day, service: z.string().max(40) },
   book: {
+    barber,
     service: z.string().max(40),
     starts: z.int().positive().max(4102444800000),
   },
@@ -64,7 +70,17 @@ async function limit(db, bucket, n, time, span = 15 * minute) {
   );
   ok(hit.count <= n, "Demasiados intentos. Espera unos minutos.", 429);
 }
-async function available(db, c, date, service, now) {
+function normalize(c) {
+  if (!c.barbers) {
+    c.barbers = initial.barbers;
+    if (c.edge === "#b3b0a5") c.edge = initial.edge;
+    if (c.card === "#232529") c.card = initial.card;
+  }
+  return c;
+}
+async function available(db, c, date, service, now, person, member) {
+  const b = c.barbers.find((x) => x.id === person && x.active);
+  if (!b || b.blocked.includes(date)) return [];
   const item = c.services.find((x) => x.id === service);
   ok(item, "Servicio no disponible", 400);
   if (
@@ -73,15 +89,15 @@ async function available(db, c, date, service, now) {
     c.blocked.includes(date)
   )
     return [];
-  const hours = c.hours[new Date(date + "T12:00:00Z").getUTCDay()];
+  const hours = shift(c, b, new Date(date + "T12:00:00Z").getUTCDay());
   if (!hours) return [];
   const [start, end] = hours
     .split("-")
     .map((t) => Date.parse(date + "T" + t + ":00-05:00"));
   const busy = await rows(
     db,
-    "SELECT starts,ends FROM bookings WHERE starts<$1 AND ends>$2 AND (status IN ('confirmed','completed') OR (status='pending' AND hold>$3))",
-    [end, start, now],
+    "SELECT starts,ends FROM bookings WHERE (barber=$4 OR member=$5) AND starts<$1 AND ends>$2 AND (status IN ('confirmed','completed') OR (status='pending' AND hold>$3))",
+    [end, start, now, person, member],
   );
   const out = [];
   for (let t = start; t + item.duration * minute <= end; t += 15 * minute)
@@ -113,7 +129,7 @@ async function add(
   );
   return m.balance;
 }
-const visible = `id,service,price,starts::float8,ends::float8,status,hold::float8,until_ms::float8`;
+const visible = `id,barber,barber_name,service,price,starts::float8,ends::float8,status,hold::float8,until_ms::float8`;
 export function makeApi({
   db,
   origin,
@@ -148,7 +164,7 @@ export function makeApi({
         403,
       );
       const text = await req.text();
-      ok(text.length <= 450000, "Carga demasiado grande", 413);
+      ok(text.length <= 2400000, "Carga demasiado grande", 413);
       const { action, ...body } = JSON.parse(text);
       ok(
         typeof action === "string" && Object.hasOwn(shapes, action),
@@ -187,6 +203,7 @@ export function makeApi({
         db,
         "SELECT config,revision FROM studio WHERE id=1",
       );
+      normalize(c);
       if (action === "state") {
         const appointments = user
           ? await rows(
@@ -206,7 +223,9 @@ export function makeApi({
           : [];
         return response({
           emailEnabled: Boolean(send),
-          config: c,
+          config: user?.admin
+            ? c
+            : { ...c, barbers: c.barbers.filter((b) => b.active) },
           revision,
           user,
           appointments,
@@ -279,12 +298,24 @@ export function makeApi({
         await limit(db, "mail:" + ip, 30, now);
         const a = await one(
           db,
-          `UPDATE bookings SET status=$1,ticket=NULL WHERE ticket=$2 AND status='pending' AND hold>$3 RETURNING service,starts::float8,status`,
+          `UPDATE bookings SET status=$1,ticket=NULL WHERE ticket=$2 AND status='pending' AND hold>$3 RETURNING service,barber_name,starts::float8,status`,
           [p.confirm ? "confirmed" : "cancelled", hash(p.ticket), now],
         );
         ok(a, "Enlace usado o vencido. Revisa tus citas.", 409);
         return response(a);
       }
+      if (action === "slots")
+        return response({
+          slots: await available(
+            db,
+            c,
+            p.date,
+            p.service,
+            now,
+            p.barber,
+            user?.id ?? null,
+          ),
+        });
       ok(user, "Inicia sesión para continuar.", 401);
       const uid = user.id;
       if (action === "confirm") {
@@ -300,10 +331,6 @@ export function makeApi({
         await db.query("UPDATE members SET name=$1 WHERE id=$2", [p.name, uid]);
         return response({});
       }
-      if (action === "slots")
-        return response({
-          slots: await available(db, c, p.date, p.service, now),
-        });
       if (action === "book" || action === "resend") {
         await limit(db, "booking:" + uid, 8, now);
         await limit(db, "book-ip:" + ip, 25, now);
@@ -322,6 +349,7 @@ export function makeApi({
             ok(row, "La reserva ya no está pendiente.", 409);
             return row;
           }
+          normalize(config);
           const item = config.services.find((x) => x.id === p.service);
           const free = await available(
             t,
@@ -329,6 +357,8 @@ export function makeApi({
             dateCO(p.starts),
             p.service,
             now,
+            p.barber,
+            uid,
           );
           ok(
             free.includes(p.starts),
@@ -343,7 +373,7 @@ export function makeApi({
           ok(+count.n < 3, "Ya tienes tres reservas activas.", 409);
           return one(
             t,
-            `INSERT INTO bookings(id,member,service,price,starts,ends,status,hold,ticket) VALUES($1,$2,$3,$4,$5,$6,'pending',$7,$8) RETURNING ${visible}`,
+            `INSERT INTO bookings(id,member,service,price,starts,ends,status,hold,ticket,barber,barber_name) VALUES($1,$2,$3,$4,$5,$6,'pending',$7,$8,$9,$10) RETURNING ${visible}`,
             [
               randomUUID(),
               uid,
@@ -353,6 +383,8 @@ export function makeApi({
               p.starts + item.duration * minute,
               Math.min(now + 15 * minute, p.starts),
               hash(token),
+              p.barber,
+              config.barbers.find((b) => b.id === p.barber).name,
             ],
           );
         });
@@ -476,6 +508,8 @@ export function makeApi({
             starts: +a.starts,
             ends: +a.ends,
             service: a.service,
+            barber: a.barber,
+            barber_name: a.barber_name,
             price: a.price,
             status:
               a.status === "pending" && a.hold <= now ? "expired" : a.status,

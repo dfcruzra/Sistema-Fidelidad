@@ -47,6 +47,14 @@ export const defaults = {
     "09:00-17:00",
   ],
   blocked: [],
+  barbers: [1, 2, 3].map((n) => ({
+    id: "b" + n,
+    name: "Barbero " + n,
+    photo: "",
+    hours: null,
+    blocked: [],
+    active: true,
+  })),
   theme: "carbon",
   font: "editorial",
   radius: 12,
@@ -55,9 +63,9 @@ export const defaults = {
   brightness: 85,
   sections: ["servicios", "oficio", "club", "visita"],
   hidden: [],
-  card: "#232529",
+  card: "#19191b",
   ink: "#f4eddb",
-  edge: "#b3b0a5",
+  edge: "#d2aa6a",
   texture: "metal",
   goal: 10,
   reward: "Corte gratis",
@@ -85,3 +93,12 @@ export const money = (n) =>
     currency: "COP",
     maximumFractionDigits: 0,
   }).format(n);
+
+export function shift(c, b, i) {
+  const shop = c.hours[i],
+    hours = b.hours?.[i] ?? shop;
+  if (!shop || !hours) return "";
+  const start = [shop.slice(0, 5), hours.slice(0, 5)].sort()[1];
+  const end = [shop.slice(6), hours.slice(6)].sort()[0];
+  return start < end ? start + "-" + end : "";
+}

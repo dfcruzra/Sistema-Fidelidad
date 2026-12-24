@@ -403,8 +403,7 @@ footer {
   overflow: hidden;
   background: linear-gradient(135deg, #ffffff06, transparent), var(--box);
 }
-.service:after,
-.member:after {
+.service:after {
   content: "";
   position: absolute;
   inset: 0;
@@ -418,8 +417,7 @@ footer {
   transform: translateX(-110%);
   transition: transform 1.1s;
 }
-.service:hover:after,
-.member:hover:after {
+.service:hover:after {
   transform: translateX(110%);
 }
 .service > .ico {
@@ -574,89 +572,6 @@ dialog h2 {
 .legal a,
 dialog a {
   text-decoration: underline;
-}
-.member {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  background: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--edge);
-  padding: 6%;
-  border-radius: calc(var(--radius) + 5px);
-  box-shadow: 0 25px 55px #0003;
-  margin: 10px 0 30px;
-}
-.member:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-.metal:before {
-  background:
-    repeating-linear-gradient(
-      0deg,
-      #fff1 0,
-      transparent 0.6px,
-      transparent 3px
-    ),
-    linear-gradient(112deg, #0008, #ffffff1a, #0004);
-}
-.paper:before {
-  background: radial-gradient(#ffffff1f 0.8px, transparent 1px) 0 0/4px 4px;
-}
-.member .logo {
-  width: 10%;
-  height: auto;
-}
-.member .row {
-  gap: 8px;
-}
-.member .row:last-child {
-  font-size: 14px;
-  border-top: 1px solid var(--edge);
-  padding-top: 12px;
-  overflow-wrap: anywhere;
-}
-.member b {
-  text-align: right;
-}
-.member strong {
-  font-size: clamp(20px, 2.4vw, 40px);
-  margin-right: auto;
-}
-.member small {
-  color: inherit;
-  white-space: nowrap;
-}
-.coins {
-  display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  gap: 12px;
-  margin: 6% 0;
-}
-.coins i {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  width: 100%;
-  max-width: 72px;
-  border: 1px dashed var(--edge);
-  border-radius: 50%;
-  font-size: 14px;
-  font-style: normal;
-  position: relative;
-}
-.coins .done {
-  border-color: transparent;
-}
-.coins svg {
-  width: 110%;
-  height: 110%;
-  position: absolute;
-  transform: rotate(-13deg);
-  stroke-width: 3;
 }
 .impact .done:not(:has(+ .done)) svg {
   animation: ink 0.72s both;
@@ -1106,5 +1021,304 @@ summary {
   }
   .base {
     display: none;
+  }
+}
+
+.member {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  margin: 10px 0 24px;
+}
+button.flip,
+button.flip:hover {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  aspect-ratio: 1.92;
+  perspective: 1100px;
+  white-space: normal;
+}
+.turn,
+.face {
+  display: flex;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: clamp(5px, 2cqw, 16px);
+}
+.turn {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--pitch, 0deg))
+    rotateY(calc(var(--yaw, 0deg) + var(--rotation, 0deg)));
+  transition: transform 0.68s cubic-bezier(0.22, 0.74, 0.27, 1);
+}
+.flip[aria-pressed="true"] {
+  --rotation: 180deg;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  color: var(--ink);
+  background:
+    linear-gradient(128deg, #fff1, transparent 50%, #0005), var(--card);
+  box-shadow:
+    0 3cqw 6cqw #0007,
+    inset 0 0 0 1px #fff2;
+  text-shadow: 0 0.45cqw 0.65cqw #0009;
+}
+.face:before,
+.face:after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+.face:before {
+  inset: 2.9% 1.55%;
+  border: 0.24cqw solid var(--edge);
+  box-shadow:
+    0 0 0 1px #0006,
+    inset 0 0 0 1px #0006;
+  z-index: -1;
+}
+.metal .face:before,
+.paper .face:before {
+  background:
+    radial-gradient(ellipse, #161515da, transparent 78%),
+    url(/relieve.svg) center/100% 100%;
+  background-blend-mode: normal;
+  opacity: 0.74;
+}
+.paper .face {
+  background:
+    radial-gradient(#fff2 0.6px, transparent 1px) 0 0/4px 4px,
+    var(--card);
+}
+.face:after {
+  inset: 0;
+  background:
+    linear-gradient(
+        111deg,
+        transparent 36%,
+        #fff1 45%,
+        #fff3 50%,
+        transparent 61%
+      )
+      var(--shine, 150%) 0/260% 100% no-repeat,
+    url(/cintas.svg) center/100% 100% no-repeat;
+  transition: background-position 0.42s;
+}
+.flip[aria-pressed="true"] .face:after {
+  background-position:
+    var(--shine, -50%) 0,
+    center;
+}
+.face.obverse .logo {
+  width: 20%;
+  height: 36%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px #000a);
+  margin-bottom: 1.6cqw;
+}
+.member .obverse strong {
+  font: 600 7cqw/1 var(--display);
+  max-width: 76%;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  overflow-wrap: anywhere;
+}
+.obverse > span {
+  font-size: 1.9cqw;
+  letter-spacing: 0.28em;
+  color: var(--edge);
+  margin-top: 2cqw;
+  text-transform: uppercase;
+}
+.reverse {
+  transform: rotateY(180deg);
+  justify-content: space-evenly;
+  padding: 3% 0;
+}
+.reverse b,
+.prize {
+  color: var(--edge);
+  font: 600 3.1cqw/1.1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.prize {
+  max-width: 60%;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.reverse .coins {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--size));
+  gap: 1.3cqw 2cqw;
+}
+.reverse .coins i {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 1;
+  font: 600 calc(var(--size) * 0.34)/1 var(--display);
+  color: #897557;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fffdf3,
+    #ded8ca 51%,
+    #a18656 53%,
+    #fff9e8 56%,
+    #e7dbba 61%,
+    #a37a37 63%,
+    #fff0bb 68%,
+    #7f5019
+  );
+  text-shadow: none;
+  box-shadow: 0 0.55cqw 1.1cqw #000c;
+}
+.coins .done svg {
+  position: absolute;
+  width: 80%;
+  height: 80%;
+  color: #8e5f22;
+  transform: rotate(-13deg);
+  stroke-width: 4;
+}
+.flipNote {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 15px;
+  cursor: pointer;
+}
+.flipNote span {
+  color: var(--edge);
+}
+.team,
+.pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+#visita > h2 {
+  margin-top: 1em;
+}
+.team article,
+.pick label > span {
+  border: 1px solid var(--border);
+  background: var(--box);
+  border-radius: var(--radius);
+  padding: clamp(15px, 2vw, 32px);
+  overflow-wrap: anywhere;
+}
+.team h3,
+.assigned,
+#people summary,
+.pick label > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.team h3 {
+  font-size: clamp(24px, 2.5vw, 40px);
+}
+.portrait {
+  display: inline-grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: linear-gradient(125deg, #494944, #171615);
+  border: 1px solid #e7d2a755;
+  color: #eee3ce;
+  font: 24px var(--display);
+  object-fit: cover;
+}
+.assigned .portrait {
+  height: 36px;
+  width: 36px;
+  font-size: 16px;
+}
+.pick {
+  gap: 6px;
+  max-height: 240px;
+  overflow: auto;
+}
+.pick label {
+  position: relative;
+  margin: 0;
+}
+.pick label > span {
+  flex-direction: column;
+  text-align: center;
+  gap: 6px;
+  padding: 10px 4px;
+  cursor: pointer;
+  height: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.pick :checked + span,
+.pick :focus-visible + span {
+  border-color: #e1c28c;
+  background: #e1c28c19;
+  color: #f6dba7;
+}
+.pick label > span > .portrait {
+  width: 46px;
+  height: 46px;
+}
+#roster {
+  max-width: 720px;
+  margin: auto;
+}
+#people summary:after {
+  content: "Editar ⌄";
+  margin-left: auto;
+  font-size: 13px;
+}
+#people details[open] summary:after {
+  content: "Cerrar ⌃";
+}
+#people [hidden] {
+  display: none;
+}
+#people .hours {
+  margin: 6px 0;
+}
+.admin .tabs,
+#work > .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 920px) {
+  .team {
+    grid-template-columns: 1fr;
+  }
+  .team article {
+    padding: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turn,
+  .face:after {
+    transition: none;
   }
 }

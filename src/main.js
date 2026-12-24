@@ -1,3 +1,4 @@
+import { portrait, team } from "./team.js";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/cormorant-garamond/latin-500.css";
 import "@fontsource/cormorant-garamond/latin-500-italic.css";
@@ -99,7 +100,7 @@ function home() {
     servicios: `<section id="servicios"><small>01 / Menú de servicios</small><h2 class="reveal">En la silla.</h2><div class="services">${c.services.map((x) => `<button class="service reveal" data-book="${x.id}">${icon(x.icon)}<strong>${e(x.name)}</strong><span>${e(x.detail)}</span><div class="row">${money(x.price)} · ${x.duration} min ${icon("arrow")}</div></button>`).join("")}</div></section>`,
     oficio: `<section id="oficio" class="craft"><div class="worktop"><div><small>02 / El oficio</small><h2>Al detalle.</h2></div>${craft()}<p>${e(c.about)}</p></div></section>`,
     club: `<section id="club" class="split"><div class="reveal"><small>03 / Club de fidelidad</small><h2>Cada visita cuenta.</h2><p>${c.goal} sellos, un premio. ${e(c.reward)}. Valida cada visita con el código de tu barbero.</p><a class="light" href="/cuenta">Mi tarjeta ${icon("arrow")}</a></div>${card(c, u || {})}</section>`,
-    visita: `<section id="visita" class="split"><div><small>04 / Tu visita</small><h2>Horarios</h2><p>${[c.location, c.phone, c.contact].filter(Boolean).map(e).join("<br>")}</p><button data-book="">Agendar cita ${icon("arrow")}</button></div><div>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<div class="slotrow">${days[i]}<span>${c.hours[i] || "Cerrado"}</span></div>`).join("")}</div></section>`,
+    visita: `<section id="visita" ><div class="split"><div><small>04 / Tu visita</small><h2>Horarios</h2><p>${[c.location, c.phone, c.contact].filter(Boolean).map(e).join("<br>")}</p><button data-book="">Agendar cita ${icon("arrow")}</button></div><div>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<div class="slotrow">${days[i]}<span>${c.hours[i] || "Cerrado"}</span></div>`).join("")}</div></div><h2>El equipo.</h2>${team(c)}</section>`,
   };
   const parts = c.headline.split(" "),
     end = parts
@@ -143,38 +144,69 @@ function auth(register = false, service = null) {
           : "/cuenta";
   });
 }
-async function book(service) {
-  if (!u) return auth(false, service);
+async function book(service, person = "", date = "", selected = "") {
+  const staff = c.barbers.filter((b) => b.active);
+  if (!staff.length) return say("No hay barberos disponibles.");
+  if (!staff.some((b) => b.id === person)) person = staff[0].id;
   const today = dateCO(),
     max = dateCO(Date.now() + 60 * 86400000);
   modal(`<small>Agenda · Hora de Colombia</small><h2>Tu próxima visita</h2><form id="booking">
+ <div class="pick">${staff.map((b) => `<label><input type="radio" name="barber" value="${b.id}" ${person === b.id ? "checked" : ""}><span>${portrait(b)}${e(b.name)}</span></label>`).join("")}</div>
  <label>Servicio<select name="service">${c.services.map((x) => `<option value="${x.id}" ${x.id === service ? "selected" : ""}>${e(x.name)} · ${money(x.price)} · ${x.duration} min</option>`).join("")}</select></label>
- <label>Fecha<input type="date" name="date" required min="${today}" max="${max}" value="${today}"></label>
+ <label>Fecha<input type="date" name="date" required min="${today}" max="${max}" value="${e(date || today)}"></label>
  <div class="times"></div><p>Confirma desde tu cuenta en los próximos 15 minutos.${state.emailEnabled ? " También recibirás un enlace por correo." : ""}</p>
- <button type="submit" class="light">Solicitar reserva</button></form>`);
+ <button type="submit" class="light">${u ? "Solicitar reserva" : "Ingresar para reservar"}</button></form>`);
   const f = $("#booking"),
     times = $(".times");
   let seq = 0;
   async function refresh() {
     const cur = ++seq;
     times.textContent = "Consultando…";
-    const { slots } = await api("slots", {
-      date: f.elements.date.value,
-      service: f.elements.service.value,
-    });
+    if (!f.elements.date.value) {
+      times.textContent = "Elige una fecha";
+      return;
+    }
+    let slots;
+    try {
+      ({ slots } = await api("slots", {
+        barber: f.elements.barber.value,
+        date: f.elements.date.value,
+        service: f.elements.service.value,
+      }));
+    } catch (err) {
+      if (cur === seq) times.textContent = err.message;
+      return;
+    }
     if (seq !== cur) return;
     times.innerHTML =
       slots
         .map(
           (t) =>
-            `<label><input type="radio" required name="starts" value="${t}"><span>${clock(t)}</span></label>`,
+            `<label><input type="radio" required name="starts" value="${t}" ${String(t) === selected ? "checked" : ""}><span>${clock(t)}</span></label>`,
         )
         .join("") || "Sin cupos. Prueba otra fecha.";
   }
+  f.querySelectorAll("[name=barber]").forEach(
+    (input) => (input.onchange = refresh),
+  );
   f.elements.date.onchange = f.elements.service.onchange = refresh;
   submit(f, async (d) => {
     if (!d.starts) throw Error("Elige un horario disponible.");
-    const result = await api("book", { starts: +d.starts, service: d.service });
+    if (!u) {
+      sessionStorage.setItem(
+        "choice",
+        JSON.stringify([d.barber, d.date, d.starts]),
+      );
+      return auth(false, d.service);
+    }
+    const result = await api("book", {
+      barber: d.barber,
+      starts: +d.starts,
+      service: d.service,
+    }).catch(async (err) => {
+      await refresh();
+      throw err;
+    });
     location.href =
       "/cuenta?mail=" +
       (result.sent ? "sent" : "account") +
@@ -200,7 +232,7 @@ function account(impact) {
      .map(
        (
          a,
-       ) => `<article id="reserva-${a.id}" class="entry"><small>${statuses[a.status]}</small><h3>${e(a.service)}</h3><p>${when(a.starts)} · ${money(a.price)}</p>
+       ) => `<article id="reserva-${a.id}" class="entry"><small>${statuses[a.status]}</small><h3>${e(a.service)}</h3><div class="assigned">${portrait(c.barbers.find((b) => b.id === a.barber))}${e(a.barber_name)}</div><p>${when(a.starts)} · ${money(a.price)}</p>
  ${a.status === "pending" ? `<p>Confirma antes de las ${clock(a.hold)}</p><button class="light" data-confirm="${a.id}">Confirmar cita</button>${state.emailEnabled ? `<button data-resend="${a.id}">Reenviar</button>` : ""}` : ""}
  ${["confirmed", "pending"].includes(a.status) && a.starts > Date.now() ? `<button data-cancel="${a.id}">Cancelar</button>` : ""}
  ${a.status === "confirmed" ? `<button data-cut="${a.id}" data-end="${a.ends}">Corte hecho</button><p>Disponible al terminar, desde las ${clock(a.ends)}.</p>` : ""}</article>`,
@@ -275,7 +307,9 @@ async function start(impact = false) {
       const service = params.get("book");
       params.delete("book");
       history.replaceState(null, "", "/cuenta");
-      book(service);
+      const choice = JSON.parse(sessionStorage.getItem("choice") || "[]");
+      sessionStorage.removeItem("choice");
+      book(service, ...choice);
     }
   } else if (!route) {
     animate(c.effect);
@@ -295,7 +329,7 @@ document.addEventListener("click", async (event) => {
     el.setAttribute("aria-expanded", $("nav").classList.toggle("open"));
     return;
   }
-  if ("book" in d) return book(d.book);
+  if ("book" in d) return book(d.book, d.person);
   if ("login" in d) return auth();
   if ("logout" in d) {
     await api("logout");
@@ -309,7 +343,7 @@ document.addEventListener("click", async (event) => {
     });
     history.replaceState(null, "", "/cita");
     $("main").innerHTML =
-      `<section><h1>Cita ${statuses[a.status].toLowerCase()}</h1><p>${e(a.service)} · ${when(a.starts)}</p><a href="/cuenta">Ver mi cuenta</a></section>`;
+      `<section><h1>Cita ${statuses[a.status].toLowerCase()}</h1><p>${e(a.service)} · ${e(a.barber_name)} · ${when(a.starts)}</p><a href="/cuenta">Ver mi cuenta</a></section>`;
   }
   if (d.confirm) {
     el.disabled = true;
@@ -352,3 +386,26 @@ document.addEventListener("click", async (event) => {
   }
 });
 start();
+
+document.addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".flip,.flipNote");
+  if (!btn) return;
+  const holder = btn.closest(".member"),
+    flip = holder.querySelector(".flip");
+  const back = flip.getAttribute("aria-pressed") !== "true";
+  flip.setAttribute("aria-pressed", String(back));
+  holder.querySelector(".flipNote span").textContent =
+    "⟳　" + (back ? "Ver portada" : "Ver sellos");
+});
+document.addEventListener("pointermove", (ev) => {
+  const el = ev.target.closest(".flip");
+  if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const r = el.getBoundingClientRect(),
+    x = (ev.clientX - r.left) / r.width,
+    y = (ev.clientY - r.top) / r.height;
+  el.style.setProperty("--shine", x * 135 - 17 + "%");
+  el.style.setProperty("--pitch", (0.5 - y) * 12 + "deg");
+  el.style.setProperty("--yaw", (x - 0.5) * 13 + "deg");
+  el.onpointerleave = () =>
+    ["--pitch", "--yaw", "--shine"].forEach((k) => el.style.removeProperty(k));
+});

@@ -14,3 +14,4 @@ CREATE INDEX IF NOT EXISTS schedule ON bookings(starts,status);
 CREATE INDEX IF NOT EXISTS owner_bookings ON bookings(member,starts);
 CREATE TABLE IF NOT EXISTS ledger(id uuid PRIMARY KEY, member uuid NOT NULL REFERENCES members, booking uuid REFERENCES bookings,
  actor uuid NOT NULL REFERENCES members, kind text NOT NULL, delta int NOT NULL, balance int NOT NULL, created timestamptz DEFAULT now(), UNIQUE(booking,kind));
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS barber text NOT NULL DEFAULT 'b1', ADD COLUMN IF NOT EXISTS barber_name text NOT NULL DEFAULT 'Barbero 1';

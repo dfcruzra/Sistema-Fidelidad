@@ -1,3 +1,4 @@
+import { roster } from "./team.js";
 import { style, card, esc as e, logo, icon } from "./art.js";
 import { days, icons, dateCO } from "./defaults.js";
 const $ = (s) => document.querySelector(s);
@@ -39,35 +40,40 @@ export async function admin({
   statuses,
 }) {
   const page = decodeURIComponent(location.hash.slice(1)) || "Agenda";
-  const tabs = ["Agenda", "Socios", "Auditoría", "Editor"];
+  const tabs = ["Agenda", "Barberos", "Socios", "Auditoría", "Editor"];
   $("main").innerHTML =
     `<section class="admin"><div class="row"><h1>Estudio</h1><button data-logout>Salir</button></div><div class="tabs">${tabs.map((t) => `<a class="${page === t ? "light" : ""}" href="#${encodeURIComponent(t)}">${t}</a>`).join("")}</div><div id="work"></div></section>`;
   window.onhashchange = () => location.reload();
   const work = $("#work");
   if (page === "Editor") return editor(work, c, api, state, submit, say);
+  if (page === "Barberos") return roster(work, c, api, state, submit, say);
   let data = await api("admin");
   if (page === "Agenda") {
-    work.innerHTML =
-      '<div class="row"><label>Fecha<input type="date" id="date"></label><button id="today">Hoy</button><button id="all">Todas</button></div><div id="active"></div><div id="list"></div>';
+    work.innerHTML = `<div class="row"><label>Barbero<select id="filter"><option value="">Todos</option>${c.barbers.map((b) => `<option value="${b.id}">${e(b.name)}</option>`).join("")}</select></label><label>Fecha<input type="date" id="date"></label><button id="today">Hoy</button><button id="all">Todas</button></div><div id="active"></div><div id="list"></div>`;
     const draw = () => {
-      const day = $("#date").value;
-      $("#active").innerHTML = data.appointments
+      const day = $("#date").value,
+        person = $("#filter").value;
+      const appointments = data.appointments.filter(
+        (a) => !person || a.barber === person,
+      );
+      $("#active").innerHTML = appointments
         .filter((a) => a.pin && a.until > Date.now())
         .map(
           (a) =>
-            `<div class="entry active"><small>Código · ${e(a.name)} · ${when(a.starts)}</small><strong>${a.pin}</strong><p>Vence en ${Math.ceil((a.until - Date.now()) / 1000)} s · Solo díselo al cliente tras el servicio.</p></div>`,
+            `<div class="entry active"><small>${e(a.barber_name)} · Código · ${e(a.name)} · ${when(a.starts)}</small><strong>${a.pin}</strong><p>Vence en ${Math.ceil((a.until - Date.now()) / 1000)} s · Solo díselo al cliente tras el servicio.</p></div>`,
         )
         .join("");
       $("#list").innerHTML =
-        data.appointments
+        appointments
           .filter((a) => !day || dateCO(a.starts) === day)
           .sort((a, b) => a.starts - b.starts)
           .map(
             (a) =>
-              `<div class="slotrow"><div><small>${statuses[a.status]} · ${when(a.starts)}</small><h3>${e(a.name)} · ${e(a.service)}</h3>${e(a.email)} · ${e(a.code)}</div>${["pending", "confirmed"].includes(a.status) ? `<button data-cancel="${a.id}">Cancelar</button>` : ""}</div>`,
+              `<div class="slotrow"><div><small>${e(a.barber_name)} · ${statuses[a.status]} · ${when(a.starts)}</small><h3>${e(a.name)} · ${e(a.service)}</h3>${e(a.email)} · ${e(a.code)}</div>${["pending", "confirmed"].includes(a.status) ? `<button data-cancel="${a.id}">Cancelar</button>` : ""}</div>`,
           )
           .join("") || "<p>Sin citas para esta fecha.</p>";
     };
+    $("#filter").onchange = draw;
     $("#today").onclick = () => {
       $("#date").value = dateCO();
       draw();
@@ -89,8 +95,7 @@ export async function admin({
       }
     }, 10000);
   } else if (page === "Socios") {
-    work.innerHTML =
-      '<label>Buscar por nombre o código de socio<input type="search" id="find"></label><div id="list"></div>';
+    work.innerHTML = `<label>Buscar por nombre o código de socio<input type="search" id="find"></label><div id="list"></div>`;
     $("#find").oninput = () => {
       const term = $("#find").value.toLowerCase().trim();
       $("#list").innerHTML =
