@@ -315,7 +315,8 @@ document.addEventListener("click", async (event) => {
     el.disabled = true;
     try {
       await api("confirm", { id: d.confirm });
-      location.replace("/cuenta#reserva-" + d.confirm);
+      history.replaceState(null, "", "/cuenta#reserva-" + d.confirm);
+      location.reload();
     } finally {
       el.disabled = false;
     }
