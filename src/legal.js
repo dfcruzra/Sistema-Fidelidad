@@ -45,7 +45,7 @@ export function legal(c, path) {
         ],
         [
           "Reservas y cambios",
-          "Elige servicio y hora. Debes confirmar mediante el enlace enviado a tu correo dentro de los 15 minutos siguientes y antes del inicio. Las reservas sin confirmar expiran. Puedes cancelar en tu cuenta antes de la cita y reservar otro horario. Si el establecimiento necesita cambiar la cita, deberá contactarte.",
+          "Elige servicio y hora. Debes confirmar en tu cuenta o, si el servicio de correo está activo, mediante el enlace enviado a tu correo dentro de los 15 minutos siguientes y antes del inicio. Las reservas sin confirmar expiran. Puedes cancelar en tu cuenta antes de la cita y reservar otro horario. Si el establecimiento necesita cambiar la cita, deberá contactarte.",
         ],
         [
           "Cuenta",

@@ -16,10 +16,10 @@ const api = makeApi({
   clock: () => now,
   send: async (m) => letters.push(m),
 });
-function actor(ip) {
+function actor(ip, handler = api) {
   let cookie = "";
   return async (action, args = {}, status = 200) => {
-    const res = await api(
+    const res = await handler(
       new Request(origin + "/api", {
         method: "POST",
         body: JSON.stringify({ action, ...args }),
@@ -133,6 +133,29 @@ test("cancelación, reenvío, vencimiento y dos reservas simultáneas", async ()
   now += 16 * 60000;
   await b("answer", { ticket: ticket(), confirm: true }, 409);
   await a("book", args);
+});
+test("reserva sin SMTP: solo el titular confirma una vez y puede cancelar", async () => {
+  const noMail = makeApi({ db, key, origin, clock: () => now, send: null });
+  const customer = actor("web", noMail);
+  await customer("login", { email: "alba@example.com", password: pass });
+  assert.equal((await customer("state")).emailEnabled, false);
+  const { slots } = await customer("slots", {
+    date: "2027-01-07",
+    service: "barba",
+  });
+  const { id, sent } = await customer("book", {
+    service: "barba",
+    starts: slots[0],
+  });
+  assert.equal(sent, false);
+  await b("confirm", { id }, 409);
+  await customer("confirm", { id });
+  await customer("confirm", { id }, 409);
+  await customer("cancel", { id });
+  assert.equal(
+    (await customer("state")).appointments.find((a) => a.id === id).status,
+    "cancelled",
+  );
 });
 test("origen, cierre de sesión y límite por cuenta", async () => {
   assert.equal(

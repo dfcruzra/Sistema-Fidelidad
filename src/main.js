@@ -90,7 +90,7 @@ function header() {
         `<a href="/#${x}">${{ servicios: "Servicios", oficio: "El estudio", club: "Club", visita: "Horarios" }[x]}</a>`,
     )
     .join("")}</nav>
- <div class="actions"><button class="menu" aria-label="Menú" aria-expanded="false">☰</button>${u?.admin ? '<a href="/admin">Panel</a>' : ""}<a class="user" href="/cuenta">${icon("user")}<span>${u ? "Mi cuenta" : "Ingresar"}</span></a><button class="light magnetic" data-book="">Reservar ${icon("arrow")}</button></div></header>`;
+ <div class="actions"><button class="menu" aria-label="Menú" aria-expanded="false">☰</button>${u?.admin ? '<a href="/admin">Panel</a>' : ""}<a aria-label="Mi cuenta" class="user" href="/cuenta">${icon("user")}<span>${u ? "Mi cuenta" : "Ingresar"}</span></a><button class="light magnetic" data-book="">Reservar ${icon("arrow")}</button></div></header>`;
 }
 const footer = () =>
   `<footer><a href="/">© ${e(c.name)}</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/datos">Datos y cookies</a><a href="/admin">Equipo</a></footer>`;
@@ -121,12 +121,6 @@ function home() {
  <div class="base"><a href="#${c.sections.find((x) => !c.hidden.includes(x)) || "pie"}">↓ &nbsp; Explorar</a><span>ESTUDIO &nbsp; / &nbsp; COLOMBIA</span></div></div>${c.sections.map((k) => (c.hidden.includes(k) ? "" : sections[k])).join("")}`;
 }
 function auth(register = false, service = null) {
-  if (state.offline)
-    return modal(
-      "<small>" +
-        e(c.name) +
-        "</small><h2>Apertura de agenda</h2><p>Las reservas y el acceso al club aún no están habilitados. Vuelve a intentarlo más tarde.</p>",
-    );
   const invite = sessionStorage.getItem("invitation") || "";
   modal(`<small>${e(c.name)}</small><h2>${register ? "Crear cuenta" : "Ingresar"}</h2><form>${register ? '<label>Nombre<input name="name" required autocomplete="name" maxlength="70"></label>' : ""}
  <label>Correo<input type="email" name="email" required autocomplete="email"></label><label>Contraseña · mínimo 10 caracteres<input type="password" required name="password" minlength="10" maxlength="128" autocomplete="${register ? "new-password" : "current-password"}"></label>
@@ -156,7 +150,7 @@ async function book(service) {
   modal(`<small>Agenda · Hora de Colombia</small><h2>Tu próxima visita</h2><form id="booking">
  <label>Servicio<select name="service">${c.services.map((x) => `<option value="${x.id}" ${x.id === service ? "selected" : ""}>${e(x.name)} · ${money(x.price)} · ${x.duration} min</option>`).join("")}</select></label>
  <label>Fecha<input type="date" name="date" required min="${today}" max="${max}" value="${today}"></label>
- <div class="times"></div><p>Te enviaremos un enlace para confirmar o cancelar. Tienes 15 minutos.</p>
+ <div class="times"></div><p>Confirma desde tu cuenta en los próximos 15 minutos.${state.emailEnabled ? " También recibirás un enlace por correo." : ""}</p>
  <button type="submit" class="light">Solicitar reserva</button></form>`);
   const f = $("#booking"),
     times = $(".times");
@@ -181,7 +175,11 @@ async function book(service) {
   submit(f, async (d) => {
     if (!d.starts) throw Error("Elige un horario disponible.");
     const result = await api("book", { starts: +d.starts, service: d.service });
-    location.href = "/cuenta?mail=" + (result.sent ? "sent" : "failed");
+    location.href =
+      "/cuenta?mail=" +
+      (result.sent ? "sent" : "account") +
+      "#reserva-" +
+      result.id;
   });
   await refresh();
 }
@@ -192,7 +190,7 @@ function account(impact) {
     .replaceAll("{{nombre}}", u.name)
     .replaceAll("{{sellos}}", u.balance);
   return `<section><div class="row"><h1>Hola, ${e(u.name.split(" ")[0])}</h1><button data-logout>Salir</button></div>
- ${params.has("mail") ? '<p class="notice">' + (params.get("mail") === "sent" ? (state.local ? "Modo local. Abre el enlace que aparece en tu terminal." : "Revisa tu correo para confirmar la cita.") : "No pudimos enviar el correo. Pulsa Reenviar antes de que venza la reserva.") + "</p>" : ""}
+ ${params.has("mail") ? '<p class="notice">' + (params.get("mail") === "sent" ? (state.local ? "Modo local. Abre el enlace que aparece en tu terminal." : "Revisa tu correo para confirmar la cita.") : "Tu turno está apartado. Pulsa Confirmar cita antes de que venza.") + "</p>" : ""}
  <div class="split dashboard"><div><div class="memberBox">${card(c, u, impact)}<div class="row"><canvas id="qr"></canvas><div><small>Código de socio</small><code>${e(u.code)}</code><p>${e(u.balance >= c.goal ? "Premio disponible · " + c.reward : msg)}</p></div></div></div>
  ${c.invite ? '<button id="share">Copiar invitación · +1 para ambos</button>' : ""}
  <details><summary>Mi perfil</summary><p>${e(u.email)}</p><form id="profile"><label>Nombre<input name="name" value="${e(u.name)}" required></label><button type="submit">Actualizar</button></form></details>
@@ -202,8 +200,8 @@ function account(impact) {
      .map(
        (
          a,
-       ) => `<article class="entry"><small>${statuses[a.status]}</small><h3>${e(a.service)}</h3><p>${when(a.starts)} · ${money(a.price)}</p>
- ${a.status === "pending" ? `<p>Confirma antes de las ${clock(a.hold)}</p><button data-resend="${a.id}">Reenviar</button>` : ""}
+       ) => `<article id="reserva-${a.id}" class="entry"><small>${statuses[a.status]}</small><h3>${e(a.service)}</h3><p>${when(a.starts)} · ${money(a.price)}</p>
+ ${a.status === "pending" ? `<p>Confirma antes de las ${clock(a.hold)}</p><button class="light" data-confirm="${a.id}">Confirmar cita</button>${state.emailEnabled ? `<button data-resend="${a.id}">Reenviar</button>` : ""}` : ""}
  ${["confirmed", "pending"].includes(a.status) && a.starts > Date.now() ? `<button data-cancel="${a.id}">Cancelar</button>` : ""}
  ${a.status === "confirmed" ? `<button data-cut="${a.id}" data-end="${a.ends}">Corte hecho</button><p>Disponible al terminar, desde las ${clock(a.ends)}.</p>` : ""}</article>`,
      )
@@ -258,6 +256,10 @@ async function start(impact = false) {
   } else if (route === "cuenta") {
     if (!u) return auth(!!ref);
     await QRCode.toCanvas($("#qr"), u.code, { width: 132, margin: 4 });
+    if (location.hash.startsWith("#reserva-"))
+      document
+        .getElementById(location.hash.slice(1))
+        ?.scrollIntoView({ block: "center" });
     submit($("#profile"), async (d) => {
       await api("profile", d);
       location.reload();
@@ -309,6 +311,16 @@ document.addEventListener("click", async (event) => {
     $("main").innerHTML =
       `<section><h1>Cita ${statuses[a.status].toLowerCase()}</h1><p>${e(a.service)} · ${when(a.starts)}</p><a href="/cuenta">Ver mi cuenta</a></section>`;
   }
+  if (d.confirm) {
+    el.disabled = true;
+    try {
+      await api("confirm", { id: d.confirm });
+      location.replace("/cuenta#reserva-" + d.confirm);
+    } finally {
+      el.disabled = false;
+    }
+    return;
+  }
   if (d.resend) {
     const r = await api("resend", { id: d.resend });
     say(
@@ -319,7 +331,8 @@ document.addEventListener("click", async (event) => {
   }
   if (d.cancel && confirm("¿Cancelar esta cita?")) {
     await api("cancel", { id: d.cancel });
-    location.reload();
+    if (route === "admin") location.reload();
+    else location.href = "/cuenta";
   }
   if (d.cut) {
     if (Date.now() < +d.end)

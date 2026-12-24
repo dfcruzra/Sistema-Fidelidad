@@ -36,6 +36,7 @@ const shapes = {
     starts: z.int().positive().max(4102444800000),
   },
   answer: { ticket, confirm: z.boolean() },
+  confirm: { id },
   cancel: { id },
   resend: { id },
   request: { id },
@@ -204,6 +205,7 @@ export function makeApi({
             )
           : [];
         return response({
+          emailEnabled: Boolean(send),
           config: c,
           revision,
           user,
@@ -285,6 +287,15 @@ export function makeApi({
       }
       ok(user, "Inicia sesión para continuar.", 401);
       const uid = user.id;
+      if (action === "confirm") {
+        const confirmed = await one(
+          db,
+          "UPDATE bookings SET status='confirmed',ticket=NULL WHERE member=$1 AND id=$2 AND status='pending' AND hold>$3 RETURNING id",
+          [uid, p.id, now],
+        );
+        ok(confirmed, "La reserva venció o ya fue atendida.", 409);
+        return response({ confirmed: true });
+      }
       if (action === "profile") {
         await db.query("UPDATE members SET name=$1 WHERE id=$2", [p.name, uid]);
         return response({});
@@ -345,6 +356,7 @@ export function makeApi({
             ],
           );
         });
+        if (!send) return response({ sent: false, id: a.id });
         try {
           await send(
             letter(

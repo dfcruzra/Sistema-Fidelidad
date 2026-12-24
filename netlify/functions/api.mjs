@@ -16,22 +16,10 @@ export default async (request, context) => {
   if (!DATABASE_URL || !OTP_SECRET || OTP_SECRET.length < 32 || !SITE_ORIGIN)
     return Response.json(
       {
-        error:
-          "Reservas aún no habilitadas. El equipo está configurando el servicio.",
+        error: "Falta configuración de la API.",
       },
       { status: 503 },
     );
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !MAIL_FROM) {
-    const payload = await request
-      .clone()
-      .json()
-      .catch(() => null);
-    if (["book", "resend"].includes(payload?.action))
-      return Response.json(
-        { error: "Reservas pausadas hasta activar el correo de confirmación." },
-        { status: 503 },
-      );
-  }
   if (!api) {
     const db = postgres(
       new pg.Pool({
@@ -56,11 +44,14 @@ export default async (request, context) => {
       db,
       key: OTP_SECRET,
       origin: SITE_ORIGIN,
-      send: (message) => {
-        if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !MAIL_FROM)
-          throw Error("SMTP");
-        return smtp.sendMail({ ...message, from: MAIL_FROM });
-      },
+      send:
+        SMTP_HOST && SMTP_USER && SMTP_PASS && MAIL_FROM
+          ? (message) => {
+              if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !MAIL_FROM)
+                throw Error("SMTP");
+              return smtp.sendMail({ ...message, from: MAIL_FROM });
+            }
+          : null,
     });
   }
   return api(request, context.ip);
