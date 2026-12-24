@@ -40,15 +40,25 @@ export const style = (c, el = document.documentElement) => {
 export function card(c, u = {}, impact = false) {
   return `<article class="member ${c.texture} ${impact ? "impact" : ""}"><div class="row">${logo(c, c.variant === "mark")}<strong>${esc(c.name)}</strong><small>${u.balance || 0} / ${c.goal}</small></div><div class="coins" style="--cols:${Math.min(c.goal, c.goal > 15 ? 8 : 5)}">${Array.from({ length: c.goal }, (_, i) => `<i class="${i < (u.balance || 0) ? "done" : ""}">${i < (u.balance || 0) ? icon("stamp") : i + 1}</i>`).join("")}</div><div class="row"><span>${esc(u.name || "Club de fidelidad")}</span><b>${esc(c.reward)}</b></div></article>`;
 }
+// Centre x, y and size in percent of the bench, then resting angle.
+const kit = [
+  [0, [40, 48, 39, -4], [50, 24, 57, -4]],
+  [1, [24, 40, 32, 5], [80, 23, 48, 6]],
+  [2, [57, 34, 25, 3], [18, 23, 39, -6]],
+  [6, [9, 49, 29, -7], [19, 57, 48, -5]],
+  [4, [74, 34, 23, -5], [50, 54, 38, 5]],
+  [3, [92, 49, 27, 8], [81, 60, 47, -6]],
+  [5, [58, 67, 31, 88], [39, 92, 61, 92]],
+  [7, [76, 78, 20, 4], [56, 77, 28, 4]],
+  [8, [24, 83, 14, -7], [21, 82, 20, 6]],
+];
 export function craft() {
-  const hair = Array.from(
-    { length: 27 },
-    (_, i) =>
-      `<path d="M${339 + i * 1.5} 164q${i - 15} -30 ${Math.sin(i) * 12} -83" />`,
-  ).join("");
-  const blade = `<path d="M170 170Q107 103 59 143Q25 178 69 197Q113 212 134 178Q149 158 191 184L243 184Q376 192 484 158Q406 166 241 160Z" fill="url(#steel)" fill-rule="evenodd"/><ellipse cx="91" cy="169" rx="32" ry="21" fill="#121314" stroke="#bbb"/><path d="M235 178L452 164" stroke="white"/>`;
-  return `<svg class="tools" aria-hidden="true" viewBox="0 0 600 340"><defs><linearGradient id="steel" x2=".1" y2="1"><stop stop-color="#444"/><stop offset=".4" stop-color="#fff"/><stop offset=".72" stop-color="#666"/><stop offset="1" stop-color="#eee"/></linearGradient></defs>
- <g stroke="#aaa" fill="none" stroke-width="1.25"><g id="tips">${hair}</g><g transform="translate(0 328) scale(1 -1)">${hair}</g></g>
- <g id="blades"><g id="topBlade" transform="rotate(-17 235 170)">${blade}</g><g id="lowBlade" transform="rotate(17 235 170)">${blade}</g><circle cx="235" cy="170" r="10" fill="url(#steel)" stroke="#222"/></g>
- <g id="bottle" opacity="0"><path d="M415 149h46v26q56 22 56 67v70H359v-70q0-45 56-67z" fill="url(#steel)"/><path d="M428 150V97h20v53" fill="#aaa"/><g id="pump" fill="url(#steel)"><rect x="390" y="64" width="88" height="47" rx="8"/><rect x="373" y="77" width="22" height="16"/></g><path d="M361 226h154v61H361z" fill="#171719"/><text x="438" y="266" fill="white" font-size="30" text-anchor="middle">BG</text></g><g fill="white">${Array.from({ length: 90 }, () => '<circle class="drop" cx="372" cy="96" r="1.3" opacity="0"/>').join("")}</g></svg>`;
+  const layout = (prefix, [x, y, size, angle]) =>
+    `--${prefix}x:${x}%;--${prefix}y:${y}%;--${prefix}s:${size}%;--${prefix}a:${angle}deg`;
+  return `<div class="flatlay" role="img" aria-label="Máquina, perfiladora, afeitadora, atomizador, brocha, tijeras, peine, navaja y guía sobre la mesa de trabajo">${kit
+    .map(
+      ([id, wide, tall]) =>
+        `<div style="${layout("w", wide)};${layout("t", tall)}"><img src="/tool-${id}.webp" width="512" height="512" alt="" draggable="false"></div>`,
+    )
+    .join("")}</div>`;
 }

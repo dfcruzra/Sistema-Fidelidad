@@ -97,7 +97,7 @@ const footer = () =>
 function home() {
   const sections = {
     servicios: `<section id="servicios"><small>01 / Menú de servicios</small><h2 class="reveal">En la silla.</h2><div class="services">${c.services.map((x) => `<button class="service reveal" data-book="${x.id}">${icon(x.icon)}<strong>${e(x.name)}</strong><span>${e(x.detail)}</span><div class="row">${money(x.price)} · ${x.duration} min ${icon("arrow")}</div></button>`).join("")}</div></section>`,
-    oficio: `<section id="oficio" class="split craft"><div class="reveal"><small>02 / El oficio</small><h2>Al detalle.</h2><p>${e(c.about)}</p></div>${craft()}</section>`,
+    oficio: `<section id="oficio" class="craft"><div class="worktop"><div><small>02 / El oficio</small><h2>Al detalle.</h2></div>${craft()}<p>${e(c.about)}</p></div></section>`,
     club: `<section id="club" class="split"><div class="reveal"><small>03 / Club de fidelidad</small><h2>Cada visita cuenta.</h2><p>${c.goal} sellos, un premio. ${e(c.reward)}. Valida cada visita con el código de tu barbero.</p><a class="light" href="/cuenta">Mi tarjeta ${icon("arrow")}</a></div>${card(c, u || {})}</section>`,
     visita: `<section id="visita" class="split"><div><small>04 / Tu visita</small><h2>Horarios</h2><p>${[c.location, c.phone, c.contact].filter(Boolean).map(e).join("<br>")}</p><button data-book="">Agendar cita ${icon("arrow")}</button></div><div>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<div class="slotrow">${days[i]}<span>${c.hours[i] || "Cerrado"}</span></div>`).join("")}</div></section>`,
   };

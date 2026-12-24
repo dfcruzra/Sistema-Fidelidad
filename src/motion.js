@@ -63,49 +63,51 @@ export function animate(effect) {
     duration: 0.9,
     ease: "power3.out",
   });
-  gsap.utils
-    .toArray(".reveal")
-    .forEach((el) =>
-      gsap.from(el, {
-        y: 32,
-        opacity: 0,
-        duration: 0.8,
-        scrollTrigger: { trigger: el, start: "top 94%" },
-      }),
-    );
-  if (document.querySelector(".tools")) {
-    const tl = gsap.timeline({
+  gsap.utils.toArray(".reveal").forEach((el) =>
+    gsap.from(el, {
+      y: 32,
+      opacity: 0,
+      duration: 0.8,
+      scrollTrigger: { trigger: el, start: "top 94%" },
+    }),
+  );
+  const tools = gsap.utils.toArray(".flatlay img");
+  if (tools.length && innerHeight > 520) {
+    const arrival = gsap.timeline({
       scrollTrigger: {
         trigger: ".craft",
-        start: "top 68%",
-        end: "bottom 28%",
-        scrub: 0.4,
+        start: "top 56%",
+        end: "bottom bottom",
+        scrub: 0.32,
+        invalidateOnRefresh: true,
       },
     });
-    tl.to("#topBlade", { rotation: 0, svgOrigin: "235 170", duration: 1 }, 0)
-      .to("#lowBlade", { rotation: 0, svgOrigin: "235 170", duration: 1 }, 0)
-      .to(
-        "#tips",
-        { rotation: 44, y: 186, x: -42, opacity: 0, duration: 0.8 },
-        0.9,
-      )
-      .to("#blades", { x: -240, opacity: 0, duration: 0.65 }, 1.4)
-      .fromTo("#bottle", { x: 160 }, { x: 0, opacity: 1, duration: 0.7 }, 1.6)
-      .to("#pump", { y: 12, duration: 0.22 }, 2.35)
-      .to(".drop", { opacity: 0.8, duration: 0.12, stagger: 0.003 }, 2.49)
-      .to(
-        ".drop",
+    const edges = [
+      [0, -1],
+      [-0.1, -1],
+      [0.12, -1],
+      [-1, 0],
+      [0.15, -1],
+      [1, 0],
+      [0, 1],
+      [1, 0.2],
+      [0, 1],
+    ];
+    tools.forEach((img, i) => {
+      const [dx, dy] = edges[i];
+      arrival.from(
+        img,
         {
-          x: (i) => -120 - ((i * 73) % 350),
-          y: (i) => Math.sin(i * 3.7) * 145,
-          scale: (i) => 1 + (i % 13),
-          opacity: 0,
-          duration: 1.4,
-          stagger: 0.003,
-          ease: "power1.out",
+          x: () => dx * innerWidth * 1.25,
+          y: () => dy * innerHeight * 1.25,
+          rotation: i % 2 ? -16 : 14,
+          duration: 1.25,
+          ease: "power2.out",
         },
-        2.61,
+        i * 0.24,
       );
+    });
+    arrival.to({}, { duration: 0.4 });
   }
   if (matchMedia("(pointer:fine)").matches)
     document.querySelectorAll(".magnetic").forEach((el) => {
