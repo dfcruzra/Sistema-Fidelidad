@@ -76,38 +76,58 @@ export function animate(effect) {
     const arrival = gsap.timeline({
       scrollTrigger: {
         trigger: ".craft",
-        start: "top 56%",
+        start: "top 70%",
         end: "bottom bottom",
-        scrub: 0.32,
+        scrub: 0.48,
         invalidateOnRefresh: true,
       },
     });
-    const edges = [
-      [0, -1],
-      [-0.1, -1],
-      [0.12, -1],
-      [-1, 0],
-      [0.15, -1],
-      [1, 0],
-      [0, 1],
-      [1, 0.2],
-      [0, 1],
+    // Each group approaches from its nearest edge, then comes to rest.
+    const moves = [
+      [0, -1, -9, 0],
+      [-0.19, -1, -18, 0.12],
+      [0.18, -1, 15, 0.21],
+      [-1, -0.16, -25, 0.45],
+      [0.32, -1, 22, 0.58],
+      [1, 0.02, 28, 0.74],
+      [-0.23, 1, -18, 0.94],
+      [0.56, 1, 21, 1.08],
+      [-0.44, 1, -13, 1.19],
     ];
     tools.forEach((img, i) => {
-      const [dx, dy] = edges[i];
-      arrival.from(
+      const [dx, dy, angle, t] = moves[i];
+      arrival.fromTo(
         img,
         {
-          x: () => dx * innerWidth * 1.25,
-          y: () => dy * innerHeight * 1.25,
-          rotation: i % 2 ? -16 : 14,
-          duration: 1.25,
-          ease: "power2.out",
+          x: () => dx * innerWidth * 1.14,
+          y: () => dy * innerHeight * 1.12,
+          scale: 1.19,
+          rotation: angle,
+          opacity: 0,
         },
-        i * 0.24,
+        {
+          x: 0,
+          y: 0,
+          rotation: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 1.48,
+          ease: "power3.out",
+        },
+        t,
+      );
+      arrival.fromTo(
+        img.parentNode,
+        { filter: "drop-shadow(14px 30px 15px #000b)" },
+        {
+          filter: "drop-shadow(0px 0px 0px transparent)",
+          duration: 1,
+          ease: "power2.inOut",
+        },
+        t + 0.18,
       );
     });
-    arrival.to({}, { duration: 0.4 });
+    arrival.to({}, { duration: 0.35 });
   }
   if (matchMedia("(pointer:fine)").matches)
     document.querySelectorAll(".magnetic").forEach((el) => {

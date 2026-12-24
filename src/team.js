@@ -1,5 +1,7 @@
 import { esc as e } from "./art.js";
-import { days, shift } from "./defaults.js";
+import { days } from "./defaults.js";
+import { poster } from "./posters.js";
+export { team } from "./posters.js";
 export function portrait(b) {
   return b?.photo
     ? `<img class="portrait" src="${e(b.photo)}" alt="">`
@@ -11,40 +13,31 @@ export function portrait(b) {
           .slice(0, 2) || "BG",
       )}</span>`;
 }
-export function team(c) {
-  return `<div class="team">${c.barbers
-    .filter((b) => b.active)
-    .map(
-      (b) =>
-        `<article><h3>${portrait(b)}${e(b.name)}</h3><details><summary>Horario semanal</summary>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<div class="slotrow">${days[i]}<span>${shift(c, b, i) || "Descanso"}</span></div>`).join("")}</details><button data-book="" data-person="${b.id}">Ver disponibilidad ↗</button></article>`,
-    )
-    .join("")}</div>`;
-}
 async function photo(file) {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 12000000)
     throw Error("Usa JPG, PNG o WebP de hasta 12 MB.");
   const img = await createImageBitmap(file);
-  const box = document.createElement("canvas"),
-    s = Math.min(img.width, img.height);
-  box.width = box.height = 320;
-  box
-    .getContext("2d")
-    .drawImage(
-      img,
-      (img.width - s) / 2,
-      (img.height - s) / 2,
-      s,
-      s,
-      0,
-      0,
-      320,
-      320,
-    );
-  img.close();
-  for (const q of [0.88, 0.72, 0.5]) {
-    const data = box.toDataURL("image/jpeg", q);
-    if (data.length < 170000) return data;
+  const box = document.createElement("canvas");
+  for (const width of [760, 600, 440]) {
+    const w = Math.min(width, img.width),
+      h = Math.min(
+        Math.round(w * 1.44),
+        Math.round((img.height * w) / img.width),
+      );
+    box.width = w;
+    box.height = h;
+    box
+      .getContext("2d")
+      .drawImage(img, 0, 0, img.width, (h * img.width) / w, 0, 0, w, h);
+    for (const q of [0.9, 0.76, 0.6]) {
+      const data = box.toDataURL("image/webp", q);
+      if (data.length < 170000) {
+        img.close();
+        return data;
+      }
+    }
   }
+  img.close();
   throw Error("Prueba con una imagen más sencilla.");
 }
 export function roster(work, c, api, state, submit, say) {
@@ -59,8 +52,9 @@ export function roster(work, c, api, state, submit, say) {
     const el = document.createElement("details");
     el.open = open;
     el.innerHTML = `<summary>${portrait(b)} <b>${e(b.name)}</b></summary>
+ <div class="poster proof">${poster(b, list.indexOf(b))}</div>
  <label>Nombre público<input maxlength="50" data-name value="${e(b.name)}"></label>
- <label>Foto · recorte cuadrado<input type="file" accept="image/png,image/jpeg,image/webp"></label>
+ <label>Foto vertical · PNG transparente recomendado<input type="file" accept="image/png,image/jpeg,image/webp"></label>
  <button type="button" data-clear>Quitar foto</button>
  <label class="check"><input type="checkbox" data-active ${b.active ? "checked" : ""}>Aceptar reservas</label>
  <label class="check"><input type="checkbox" data-common ${!b.hours ? "checked" : ""}>Usar horario del local</label>
@@ -74,8 +68,10 @@ export function roster(work, c, api, state, submit, say) {
     const get = (s) => el.querySelector(s);
     get("[data-common]").onchange = (ev) =>
       (get("[data-week]").hidden = ev.target.checked);
-    get("[data-name]").oninput = (ev) =>
-      (get("summary b").textContent = ev.target.value);
+    get("[data-name]").oninput = (ev) => {
+      get("summary b").textContent = b.name = ev.target.value;
+      get(".proof").innerHTML = poster(b, list.indexOf(b));
+    };
     el.querySelectorAll(".hours button").forEach(
       (btn) =>
         (btn.onclick = () =>
@@ -86,6 +82,7 @@ export function roster(work, c, api, state, submit, say) {
     const picker = get("[type=file]");
     function setPhoto(value) {
       b.photo = value;
+      get(".proof").innerHTML = poster(b, list.indexOf(b));
       get(".portrait").outerHTML = portrait(b);
     }
     get("[data-clear]").onclick = () => {

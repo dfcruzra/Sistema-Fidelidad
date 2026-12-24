@@ -1,3 +1,5 @@
+import { poster, tilt } from "./posters.js";
+import "./booking.css";
 import { portrait, team } from "./team.js";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/cormorant-garamond/latin-500.css";
@@ -88,19 +90,19 @@ function header() {
     .filter((x) => !c.hidden.includes(x))
     .map(
       (x) =>
-        `<a href="/#${x}">${{ servicios: "Servicios", oficio: "El estudio", club: "Club", visita: "Horarios" }[x]}</a>`,
+        `<a href="/#${x}">${{ servicios: "Servicios", oficio: "El estudio", club: "Club", visita: "Barberos" }[x]}</a>`,
     )
     .join("")}</nav>
  <div class="actions"><button class="menu" aria-label="Menú" aria-expanded="false">☰</button>${u?.admin ? '<a href="/admin">Panel</a>' : ""}<a aria-label="Mi cuenta" class="user" href="/cuenta">${icon("user")}<span>${u ? "Mi cuenta" : "Ingresar"}</span></a><button class="light magnetic" data-book="">Reservar ${icon("arrow")}</button></div></header>`;
 }
 const footer = () =>
-  `<footer><a href="/">© ${e(c.name)}</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/datos">Datos y cookies</a><a href="/admin">Equipo</a></footer>`;
+  `<footer><span class="credit">© 2027 · Diseño y creación por <a href="https://facebook.com/novawebstudio.dcruz" target="_blank" rel="noopener noreferrer">Daniel Cruz</a></span><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a><a href="/datos">Datos y cookies</a><a href="/admin">Administración</a></footer>`;
 function home() {
   const sections = {
     servicios: `<section id="servicios"><small>01 / Menú de servicios</small><h2 class="reveal">En la silla.</h2><div class="services">${c.services.map((x) => `<button class="service reveal" data-book="${x.id}">${icon(x.icon)}<strong>${e(x.name)}</strong><span>${e(x.detail)}</span><div class="row">${money(x.price)} · ${x.duration} min ${icon("arrow")}</div></button>`).join("")}</div></section>`,
     oficio: `<section id="oficio" class="craft"><div class="worktop"><div><small>02 / El oficio</small><h2>Al detalle.</h2></div>${craft()}<p>${e(c.about)}</p></div></section>`,
     club: `<section id="club" class="split"><div class="reveal"><small>03 / Club de fidelidad</small><h2>Cada visita cuenta.</h2><p>${c.goal} sellos, un premio. ${e(c.reward)}. Valida cada visita con el código de tu barbero.</p><a class="light" href="/cuenta">Mi tarjeta ${icon("arrow")}</a></div>${card(c, u || {})}</section>`,
-    visita: `<section id="visita" ><div class="split"><div><small>04 / Tu visita</small><h2>Horarios</h2><p>${[c.location, c.phone, c.contact].filter(Boolean).map(e).join("<br>")}</p><button data-book="">Agendar cita ${icon("arrow")}</button></div><div>${[1, 2, 3, 4, 5, 6, 0].map((i) => `<div class="slotrow">${days[i]}<span>${c.hours[i] || "Cerrado"}</span></div>`).join("")}</div></div><h2>El equipo.</h2>${team(c)}</section>`,
+    visita: `<section id="visita"><small>04 / Equipo</small><h2 class="reveal">Elige a tu barbero.</h2>${team(c)}<p>${[c.location, c.phone, c.contact].filter(Boolean).map(e).join(" · ")}</p></section>`,
   };
   const parts = c.headline.split(" "),
     end = parts
@@ -147,21 +149,63 @@ function auth(register = false, service = null) {
 async function book(service, person = "", date = "", selected = "") {
   const staff = c.barbers.filter((b) => b.active);
   if (!staff.length) return say("No hay barberos disponibles.");
-  if (!staff.some((b) => b.id === person)) person = staff[0].id;
+  const index = staff.findIndex((b) => b.id === person);
+  if (index < 0) {
+    modal(
+      `<div class="casting"><small>01 / 02　 ·　 Reserva</small><h2>Elige a tu barbero.</h2>${team(c, service)}</div>`,
+    );
+    dialog.scrollTop = 0;
+    return;
+  }
   const today = dateCO(),
     max = dateCO(Date.now() + 60 * 86400000);
-  modal(`<small>Agenda · Hora de Colombia</small><h2>Tu próxima visita</h2><form id="booking">
- <div class="pick">${staff.map((b) => `<label><input type="radio" name="barber" value="${b.id}" ${person === b.id ? "checked" : ""}><span>${portrait(b)}${e(b.name)}</span></label>`).join("")}</div>
+  const pro = staff[index];
+  modal(`<div class="schedule"><div class="poster chosen">${poster(pro, index)}</div>
+  <form id="booking"><button type="button" class="back">← Cambiar barbero</button>
+  <small>02 / 02　 ·　 Hora de Colombia</small><h2>Tu cita con ${e(pro.name)}</h2>
+  <input type="hidden" name="barber" value="${e(person)}">
  <label>Servicio<select name="service">${c.services.map((x) => `<option value="${x.id}" ${x.id === service ? "selected" : ""}>${e(x.name)} · ${money(x.price)} · ${x.duration} min</option>`).join("")}</select></label>
- <label>Fecha<input type="date" name="date" required min="${today}" max="${max}" value="${e(date || today)}"></label>
- <div class="times"></div><p>Confirma desde tu cuenta en los próximos 15 minutos.${state.emailEnabled ? " También recibirás un enlace por correo." : ""}</p>
- <button type="submit" class="light">${u ? "Solicitar reserva" : "Ingresar para reservar"}</button></form>`);
+ <label class="calendar">Fecha<input type="date" name="date" required min="${today}" max="${max}" value="${e(date || today)}"></label>
+ <div class="dates"></div><div class="slotTitle">Horas disponibles</div><div class="times" aria-live="polite"></div><div class="summary" aria-live="polite"></div><p>Confirma desde tu cuenta en los próximos 15 minutos.${state.emailEnabled ? " También recibirás un enlace por correo." : ""}</p>
+ <button type="submit" class="light">${u ? "Solicitar reserva" : "Ingresar para reservar"}</button></form></div>`);
   const f = $("#booking"),
     times = $(".times");
+  dialog.scrollTop = 0;
+  const dateField = f.elements.date;
+  f.querySelector(".back").onclick = () => book(f.elements.service.value);
+  const strip = f.querySelector(".dates");
+  function dates() {
+    const pivot = dateField.value || today,
+      base = new Date(pivot + "T12:00Z").getTime();
+    strip.innerHTML = Array.from({ length: 5 }, (_, i) => {
+      const value = dateCO(base + i * 86400000);
+      const d = new Date(value + "T12:00Z");
+      return value > max
+        ? ""
+        : `<button type="button" data-day="${value}" aria-pressed="${value === pivot}">${value === today ? "Hoy" : days[d.getUTCDay()].slice(0, 3)}<b>${d.getUTCDate()}</b></button>`;
+    }).join("");
+  }
+  strip.onclick = (ev) => {
+    const btn = ev.target.closest("button");
+    if (btn) {
+      dateField.value = btn.dataset.day;
+      refresh();
+    }
+  };
+  function summarize() {
+    const t = times.querySelector("input:checked")?.value;
+    const item = c.services.find((x) => x.id === f.elements.service.value);
+    f.querySelector(".summary").textContent = t
+      ? when(+t) + " · " + money(item.price)
+      : "";
+  }
+  times.onchange = summarize;
   let seq = 0;
   async function refresh() {
     const cur = ++seq;
+    dates();
     times.textContent = "Consultando…";
+    summarize();
     if (!f.elements.date.value) {
       times.textContent = "Elige una fecha";
       return;
@@ -185,10 +229,9 @@ async function book(service, person = "", date = "", selected = "") {
             `<label><input type="radio" required name="starts" value="${t}" ${String(t) === selected ? "checked" : ""}><span>${clock(t)}</span></label>`,
         )
         .join("") || "Sin cupos. Prueba otra fecha.";
+    selected = "";
+    summarize();
   }
-  f.querySelectorAll("[name=barber]").forEach(
-    (input) => (input.onchange = refresh),
-  );
   f.elements.date.onchange = f.elements.service.onchange = refresh;
   submit(f, async (d) => {
     if (!d.starts) throw Error("Elige un horario disponible.");
@@ -385,6 +428,7 @@ document.addEventListener("click", async (event) => {
     });
   }
 });
+tilt();
 start();
 
 document.addEventListener("click", (ev) => {

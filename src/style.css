@@ -530,9 +530,7 @@ footer {
   color: var(--muted);
   font-size: 13px;
 }
-footer a:first-child {
-  margin-right: auto;
-}
+
 .internal header {
   position: relative;
 }
@@ -1205,33 +1203,11 @@ button.flip:hover {
 .flipNote span {
   color: var(--edge);
 }
-.team,
-.pick {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-#visita > h2 {
-  margin-top: 1em;
-}
-.team article,
-.pick label > span {
-  border: 1px solid var(--border);
-  background: var(--box);
-  border-radius: var(--radius);
-  padding: clamp(15px, 2vw, 32px);
-  overflow-wrap: anywhere;
-}
-.team h3,
 .assigned,
-#people summary,
-.pick label > span {
+#people summary {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-.team h3 {
-  font-size: clamp(24px, 2.5vw, 40px);
 }
 .portrait {
   display: inline-grid;
@@ -1250,41 +1226,6 @@ button.flip:hover {
   height: 36px;
   width: 36px;
   font-size: 16px;
-}
-.pick {
-  gap: 6px;
-  max-height: 240px;
-  overflow: auto;
-}
-.pick label {
-  position: relative;
-  margin: 0;
-}
-.pick label > span {
-  flex-direction: column;
-  text-align: center;
-  gap: 6px;
-  padding: 10px 4px;
-  cursor: pointer;
-  height: 100%;
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.pick input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.pick :checked + span,
-.pick :focus-visible + span {
-  border-color: #e1c28c;
-  background: #e1c28c19;
-  color: #f6dba7;
-}
-.pick label > span > .portrait {
-  width: 46px;
-  height: 46px;
 }
 #roster {
   max-width: 720px;
@@ -1307,14 +1248,6 @@ button.flip:hover {
 .admin .tabs,
 #work > .row {
   flex-wrap: wrap;
-}
-@media (max-width: 920px) {
-  .team {
-    grid-template-columns: 1fr;
-  }
-  .team article {
-    padding: 24px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .turn,

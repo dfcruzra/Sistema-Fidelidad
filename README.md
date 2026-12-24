@@ -128,6 +128,6 @@ El panel muestra hasta 500 citas y exporta los 1000 últimos movimientos en CSV.
 
 ## Equipo y tarjeta
 
-En /admin#Barberos, edite los tres perfiles iniciales o añada otros hasta diez. Elija foto, nombre y disponibilidad. Las imágenes se recortan y comprimen antes de guardar. Un día sin horas es descanso. Las fechas bloqueadas del local y las de cada profesional se acumulan. Use Guardar equipo. Desactivar conserva las citas y el nombre original, revise las reservas abiertas en Agenda. Los perfiles comparten la administración, no reciben permisos por aparecer en la web.
+En /admin#Barberos, edite los tres perfiles iniciales o añada otros hasta diez. Elija foto, nombre y disponibilidad. Las fotos se comprimen al guardar. Use un retrato vertical con transparencia para conservar el fondo animado. Si no hay foto se muestra un retrato ilustrativo. Un día sin horas es descanso. Las fechas bloqueadas del local y las de cada profesional se acumulan. Use Guardar equipo. Desactivar conserva las citas y el nombre original, revise las reservas abiertas en Agenda. Los perfiles comparten la administración, no reciben permisos por aparecer en la web.
 
 En instalaciones anteriores ejecute la sentencia ALTER TABLE del final de server/schema.sql antes de actualizar. Las reservas previas se asignan al primer perfil. El cliente puede ver cupos sin sesión y debe entrar para reservar. Toque la tarjeta para ver el reverso con sellos.
